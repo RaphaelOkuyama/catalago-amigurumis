@@ -9,7 +9,15 @@
       "Bash(npm run:*)",
       "Bash(npx shadcn@latest init --yes)",
       "Bash(npx shadcn@latest init)",
-      "Bash(yes '')"
+      "Bash(yes '')",
+      "Bash(npx next:*)",
+      "Bash(npx shadcn@latest add sheet)",
+      "Read(//c/Users/Raphael_Okuyama/Desktop/**)",
+      "Read(//c/Users//**)",
+      "Bash(npx --prefix \"/c/Users/Raphael Okuyama/Desktop/site-mamae\" tsc --noEmit)",
+      "Bash(cygpath C:\\\\Users\\\\Raphael Okuyama\\\\Desktop\\\\site-mamae:*)",
+      "Bash(pushd '/c/Users/Raphael Okuyama/Desktop/site-mamae')",
+      "Bash(popd)"
     ]
   }
 }

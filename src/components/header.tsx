@@ -1,84 +1,201 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { motion } from "framer-motion";
+import { ShoppingBag, X, AlignJustify } from "lucide-react";
+import { useCartStore } from "@/lib/cart-store";
 
 type NavLink = {
   label: string;
   href: string;
 };
 
-const navLinks: NavLink[] = [
-  { label: "Início", href: "/" },
-  { label: "Galeria", href: "/galeria" },
-  { label: "Sobre", href: "/sobre" },
+const NAV_LINKS: NavLink[] = [
+  { label: "INÍCIO",   href: "/" },
+  { label: "PRODUTOS", href: "/#galeria" },
+  { label: "SOBRE",    href: "/#sobre" },
 ];
+
+/* Mapeamento section id → href do nav */
+const SECTION_MAP: Record<string, string> = {
+  galeria: "/#galeria",
+  sobre: "/#sobre",
+};
 
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [activeHref, setActiveHref] = useState("/");
+  const { items, openCart, closeCart } = useCartStore();
+  const pathname = usePathname();
 
-  function toggleMenu() {
-    setIsMenuOpen((prev) => !prev);
-  }
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+
+  /* Limpa o overflow:hidden que o Sheet/Radix deixa no body ao navegar */
+  useEffect(() => {
+    document.body.style.overflow = "auto";
+    document.body.style.pointerEvents = "auto";
+    closeCart();
+    setIsMenuOpen(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
+  /* Detecta scroll para alternar fundo transparente ↔ branco */
+  useEffect(() => {
+    const handleScroll = () => setIsScrolled(window.scrollY > 20);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  /* Detecta qual seção está centrada na viewport */
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveHref(SECTION_MAP[entry.target.id] ?? "/");
+          }
+        }
+      },
+      { rootMargin: "-30% 0px -60% 0px", threshold: 0 }
+    );
+
+    Object.keys(SECTION_MAP).forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <header className="sticky top-0 z-50 w-full backdrop-blur-md bg-background/70 border-b border-border">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <header
+      className={`fixed top-0 w-full z-[100] transition-colors duration-300 ${
+        isScrolled
+          ? "bg-white shadow-sm"
+          : "bg-transparent"
+      }`}
+    >
+
+      <div className="relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-16">
         <div className="flex h-16 items-center justify-between">
-          {/* Logo */}
-          <Link
-            href="/"
-            className="text-xl font-bold tracking-tight text-primary hover:opacity-80 transition-opacity"
-          >
-            Saeko Artes
+
+          {/* Símbolo da logo — fundo 100% transparente */}
+          <Link href="/" aria-label="Saeko Artes — página inicial">
+            <Image
+              src="/logo/logo-sem-escrita.png"
+              alt="Saeko Artes — símbolo do gatinho Maneki-neko de crochê"
+              width={44}
+              height={44}
+              className="object-contain"
+              priority
+            />
           </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-8" aria-label="Navegação principal">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {link.label}
-              </Link>
-            ))}
+          {/* Desktop center nav */}
+          <nav
+            className="hidden md:flex items-center gap-10"
+            aria-label="Navegação principal"
+          >
+            {NAV_LINKS.map((link) => {
+              const isActive = link.href === activeHref;
+              return (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  className={`relative text-[11px] font-bold uppercase tracking-widest transition-colors duration-200 py-1 ${
+                    isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {link.label}
+                  {isActive && (
+                    <span
+                      aria-hidden
+                      className="absolute bottom-0 left-0 right-0 h-px bg-foreground"
+                    />
+                  )}
+                </Link>
+              );
+            })}
           </nav>
 
-          {/* Mobile Menu Button */}
-          <button
-            type="button"
-            onClick={toggleMenu}
-            aria-label={isMenuOpen ? "Fechar menu" : "Abrir menu"}
-            aria-expanded={isMenuOpen}
-            className="md:hidden flex items-center justify-center p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-          >
-            {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
+          {/* Right area */}
+          <div className="flex items-center gap-3">
+            {/* Cart — desktop */}
+            <button
+              type="button"
+              onClick={openCart}
+              aria-label={`Abrir sacola${itemCount > 0 ? ` — ${itemCount} ${itemCount === 1 ? "item" : "itens"}` : ""}`}
+              className="hidden md:flex relative items-center justify-center text-foreground hover:opacity-50 transition-opacity duration-200"
+            >
+              <ShoppingBag size={17} strokeWidth={1.75} />
+              {itemCount > 0 && (
+                <span className="absolute -top-2 -right-2 min-w-[16px] h-4 flex items-center justify-center rounded-full bg-foreground text-background text-[9px] font-black px-1 tabular-nums leading-none">
+                  {itemCount}
+                </span>
+              )}
+            </button>
+
+            {/* Cart — mobile */}
+            <button
+              type="button"
+              onClick={openCart}
+              aria-label={`Abrir sacola${itemCount > 0 ? ` — ${itemCount} ${itemCount === 1 ? "item" : "itens"}` : ""}`}
+              className="md:hidden relative flex items-center justify-center text-foreground mr-1"
+            >
+              <ShoppingBag size={17} strokeWidth={1.75} />
+              {itemCount > 0 && (
+                <span className="absolute -top-2 -right-2 min-w-[16px] h-4 flex items-center justify-center rounded-full bg-foreground text-background text-[9px] font-black px-1 tabular-nums leading-none">
+                  {itemCount}
+                </span>
+              )}
+            </button>
+
+            {/* Hamburger */}
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen((prev) => !prev)}
+              aria-label={isMenuOpen ? "Fechar menu" : "Abrir menu"}
+              aria-expanded={isMenuOpen}
+              className="md:hidden flex items-center justify-center text-foreground"
+            >
+              {isMenuOpen ? (
+                <X size={18} strokeWidth={1.75} />
+              ) : (
+                <AlignJustify size={18} strokeWidth={1.75} />
+              )}
+            </button>
+          </div>
+
         </div>
       </div>
 
-      {/* Mobile Navigation */}
+      {/* Mobile nav */}
       {isMenuOpen && (
-        <nav
-          className="md:hidden border-t border-border bg-background/95 backdrop-blur-md"
+        <motion.nav
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: "easeOut" }}
+          className="md:hidden bg-background border-t border-border"
           aria-label="Navegação mobile"
         >
-          <div className="mx-auto max-w-6xl px-4 py-4 flex flex-col gap-1">
-            {navLinks.map((link) => (
+          <div className="mx-auto max-w-7xl px-6 py-6 flex flex-col gap-5">
+            {NAV_LINKS.map((link) => (
               <Link
-                key={link.href}
+                key={link.label}
                 href={link.href}
                 onClick={() => setIsMenuOpen(false)}
-                className="text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted px-3 py-2 rounded-lg transition-colors"
+                className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors duration-200"
               >
                 {link.label}
               </Link>
             ))}
           </div>
-        </nav>
+        </motion.nav>
       )}
     </header>
   );

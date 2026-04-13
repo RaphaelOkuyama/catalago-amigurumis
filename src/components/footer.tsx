@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { ExternalLink, MessageCircle } from "lucide-react";
+import { MagneticButton } from "@/components/magnetic-button";
 
-const INSTAGRAM_URL = "https://www.instagram.com/saeko.artes";
-const WHATSAPP_URL = "https://wa.me/5511999999999?text=Olá!%20Tenho%20interesse%20em%20um%20amigurumi.";
+const INSTAGRAM_URL = "https://www.instagram.com/saekoartes/";
+const WHATSAPP_URL =
+  "https://wa.me/5511972169860?text=Olá!%20Tenho%20interesse%20em%20um%20amigurumi.";
 const CURRENT_YEAR = new Date().getFullYear();
 
 export function Footer() {
@@ -29,16 +31,21 @@ export function Footer() {
         </div>
       </footer>
 
-      {/* Floating WhatsApp Button */}
-      <Link
-        href={WHATSAPP_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Fale conosco pelo WhatsApp"
-        className="fixed bottom-6 right-6 z-50 flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] text-white shadow-lg hover:bg-[#20b858] hover:scale-105 transition-all"
+      {/* Botão flutuante do WhatsApp com efeito magnético */}
+      <MagneticButton
+        strength={0.4}
+        className="fixed bottom-6 right-6 z-50"
       >
-        <MessageCircle size={26} />
-      </Link>
+        <Link
+          href={WHATSAPP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Fale conosco pelo WhatsApp"
+          className="flex items-center justify-center w-14 h-14 rounded-full bg-whatsapp text-whatsapp-foreground shadow-lg hover:bg-whatsapp/85 hover:scale-105 transition-all duration-200"
+        >
+          <MessageCircle size={26} />
+        </Link>
+      </MagneticButton>
     </>
   );
 }
