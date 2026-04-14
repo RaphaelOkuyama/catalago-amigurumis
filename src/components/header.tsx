@@ -81,7 +81,7 @@ export function Header() {
 
   return (
     <header
-      className={`fixed top-0 w-full z-[100] transition-colors duration-300 ${
+      className={`fixed top-0 w-full z-100 transition-colors duration-300 ${
         isScrolled
           ? "bg-white shadow-sm"
           : "bg-transparent"

@@ -78,7 +78,7 @@ export function CartDrawer() {
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeCart()}>
       <SheetContent
         side="right"
-        className="w-[95vw] sm:max-w-md lg:max-w-2xl h-dvh flex flex-col p-0 bg-background border-l border-border [&>button]:hidden z-[110]"
+        className="w-[95vw] sm:max-w-md lg:max-w-2xl h-dvh flex flex-col p-0 bg-background border-l border-border [&>button]:hidden z-110"
       >
         {/* Header */}
         <SheetHeader className="px-6 sm:px-8 pt-12 pb-6 border-b border-border shrink-0">

@@ -17,7 +17,7 @@ export function ProductCard({ product }: ProductCardProps) {
     <article className="group flex flex-col rounded-3xl overflow-hidden bg-muted/60 backdrop-blur-sm border border-border/50 shadow-sm transition-all duration-300 hover:shadow-xl hover:border-border/80 hover:-translate-y-1">
 
       {/* Imagem: proporção 4/5, mais editorial */}
-      <div className="relative aspect-[4/5] overflow-hidden">
+      <div className="relative aspect-4/5 overflow-hidden">
         <Image
           src={product.imageUrl}
           alt={`Amigurumi ${product.name} feito à mão pela Saeko Artes`}
