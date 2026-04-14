@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import Image from "next/image";
 import { ArrowRight, Minus, Plus, X } from "lucide-react";
 import {
@@ -23,16 +22,17 @@ function buildWhatsAppUrl(
   items: CartItem[],
   subtotal: number,
   shippingCost: number,
-  shippingCep: string
+  shippingCep: string,
+  shippingLabel: string
 ): string {
   const lines = items
-    .map((item) => `${item.quantity}x ${item.product.name} (${item.product.price})`)
+    .map((item) => `${item.quantity}x ${item.product.name}`)
     .join(", ");
 
   const cepInfo = shippingCep ? ` Meu CEP é ${shippingCep}.` : "";
   const freteInfo =
     shippingCost > 0
-      ? ` Frete estimado: ${formatCurrency(shippingCost)}.`
+      ? ` Frete estimado${shippingLabel ? ` (${shippingLabel})` : ""}: ${formatCurrency(shippingCost)}.`
       : "";
   const grandTotal = subtotal + shippingCost;
 
@@ -55,22 +55,9 @@ export function CartDrawer() {
     updateQuantity,
     shippingCost,
     shippingCep,
+    shippingLabel,
   } = useCartStore();
 
-  /* Trava de scroll no body enquanto o carrinho está aberto */
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      document.body.style.touchAction = "none";
-    } else {
-      document.body.style.overflow = "";
-      document.body.style.touchAction = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-      document.body.style.touchAction = "";
-    };
-  }, [isOpen]);
 
   const subtotal = items.reduce(
     (sum, item) => sum + parsePrice(item.product.price) * item.quantity,
@@ -81,7 +68,7 @@ export function CartDrawer() {
   function handleCheckout() {
     if (items.length === 0) return;
     window.open(
-      buildWhatsAppUrl(items, subtotal, shippingCost, shippingCep),
+      buildWhatsAppUrl(items, subtotal, shippingCost, shippingCep, shippingLabel),
       "_blank",
       "noopener,noreferrer"
     );
@@ -91,7 +78,7 @@ export function CartDrawer() {
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeCart()}>
       <SheetContent
         side="right"
-        className="w-[95vw] sm:max-w-md lg:max-w-2xl h-dvh flex flex-col p-0 bg-background border-l border-border [&>button]:hidden"
+        className="w-[95vw] sm:max-w-md lg:max-w-2xl h-dvh flex flex-col p-0 bg-background border-l border-border [&>button]:hidden z-[110]"
       >
         {/* Header */}
         <SheetHeader className="px-6 sm:px-8 pt-12 pb-6 border-b border-border shrink-0">
@@ -111,7 +98,7 @@ export function CartDrawer() {
         </SheetHeader>
 
         {/* Scrollable body — apenas a lista de itens */}
-        <div className="flex-1 overflow-y-auto overscroll-contain px-6 sm:px-8 py-4">
+        <div data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain px-6 sm:px-8 py-4">
           {items.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center gap-3 text-center py-20">
               <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
@@ -226,8 +213,8 @@ export function CartDrawer() {
                   </span>
                 </div>
                 <p className="text-[10px] text-muted-foreground leading-snug">
-                  Esta é apenas uma estimativa base. O valor final pode variar
-                  dependendo do tamanho e da quantidade de peças.
+                  Esse valor é para você ter uma ideia do frete. O valor exato
+                  pode variar dependendo da quantidade e do tamanho final das peças.
                 </p>
               </div>
 
@@ -247,11 +234,18 @@ export function CartDrawer() {
                 </span>
               </div>
 
+              {/* Aviso quando frete não calculado */}
+              {shippingCost === 0 && (
+                <p className="text-center text-[10px] text-muted-foreground">
+                  Calcule o frete acima para finalizar o pedido.
+                </p>
+              )}
+
               {/* CTA */}
               <button
                 type="button"
                 onClick={handleCheckout}
-                disabled={items.length === 0}
+                disabled={items.length === 0 || shippingCost === 0}
                 className="group w-full h-14 rounded-full bg-foreground text-background flex items-center justify-between px-8 text-[11px] font-bold uppercase tracking-widest hover:bg-foreground/85 hover:-translate-y-0.5 transition-all duration-300 hover:shadow-2xl disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0"
               >
                 <span>Finalizar no WhatsApp</span>

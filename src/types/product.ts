@@ -5,4 +5,5 @@ export interface AmigurumiProduct {
   description: string;
   imageUrl: string;
   price: string;
+  size?: string;
 }

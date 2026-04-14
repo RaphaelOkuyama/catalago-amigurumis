@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -26,6 +26,10 @@ const fadeUp = {
 export function ProductPageClient({ product }: ProductPageClientProps) {
   const [qty, setQty] = useState(1);
   const { addItem, openCart } = useCartStore();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
 
   function handleAddToCart() {
     addItem(product, qty);
@@ -97,13 +101,13 @@ export function ProductPageClient({ product }: ProductPageClientProps) {
               {product.name}
             </motion.h1>
 
-            {/* Price + badge */}
+            {/* Price + badges */}
             <motion.div
               custom={0.16}
               variants={fadeUp}
               initial="hidden"
               animate="visible"
-              className="flex items-center gap-4 flex-wrap"
+              className="flex flex-col gap-3"
             >
               <span
                 className="font-bold text-foreground"
@@ -111,9 +115,22 @@ export function ProductPageClient({ product }: ProductPageClientProps) {
               >
                 {product.price}
               </span>
-              <span className="inline-flex items-center rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium text-muted-foreground tracking-wide">
-                Frete a combinar
-              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                {product.size && (
+                  <span className="inline-flex items-center rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium text-muted-foreground tracking-wide">
+                    {product.size}
+                  </span>
+                )}
+                <span className="inline-flex items-center rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium text-muted-foreground tracking-wide">
+                  Frete a combinar
+                </span>
+              </div>
+              {product.size && (
+                <p className="text-[11px] text-muted-foreground leading-snug">
+                  Todas as medidas são aproximadas, podendo haver pequena margem
+                  de variação por ser uma peça artesanal.
+                </p>
+              )}
             </motion.div>
 
             {/* Quantity counter */}

@@ -44,13 +44,14 @@ export function ShippingSimulator() {
     const result = await calcularFreteAction(cep);
 
     if (result.success) {
-      setShippingCost(result.price, cep);
+      setShippingCost(result.price, cep, result.label);
     } else {
       setError(result.error);
     }
     setIsLoading(false);
   }
 
+  const isComplete = cep.replace(/\D/g, "").length === 8;
   const isCalculated = shippingCost > 0 && shippingCep === cep && cep !== "";
 
   return (
@@ -69,12 +70,12 @@ export function ShippingSimulator() {
           placeholder="00000-000"
           maxLength={9}
           aria-label="Digite seu CEP para calcular o frete"
-          className="flex-1 min-w-0 h-9 rounded-full border border-border bg-background px-4 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 transition-shadow duration-150"
+          className="flex-1 min-w-0 h-9 rounded-full border border-border bg-background px-4 text-[16px] leading-none text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 transition-shadow duration-150"
         />
         <button
           type="button"
           onClick={handleCalculate}
-          disabled={isLoading}
+          disabled={isLoading || !isComplete}
           aria-label="Calcular frete"
           className="h-9 px-5 rounded-full bg-foreground text-background text-[10px] font-bold uppercase tracking-widest hover:bg-foreground/85 transition-colors duration-200 shrink-0 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
         >

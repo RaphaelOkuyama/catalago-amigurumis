@@ -1,30 +1,26 @@
 "use server";
 
 /**
- * Server Action: calcula o frete real via API dos Correios usando correios-brasil.
- * Retorna apenas a opção de menor valor entre PAC e Sedex.
+ * Server Action: calcula o frete real via API do Melhor Envio.
+ * Retorna apenas a opção de menor valor disponível.
  */
 
-import { calcularPrecoPrazo } from "correios-brasil";
+const MELHOR_ENVIO_URL =
+  "https://melhorenvio.com.br/api/v2/me/shipment/calculate";
 
-interface CorreiosParams {
-  sCepOrigem: string;
-  sCepDestino: string;
-  nVlPeso: string;
-  nCdFormato: string;
-  nVlComprimento: string;
-  nVlAltura: string;
-  nVlLargura: string;
-  nCdServico: string[];
-  nVlDiametro: string;
+const CEP_ORIGEM = "18120009"; // Mairinque, SP
+
+interface MECompany {
+  name: string;
 }
 
-interface FreteAPIResponse {
-  Codigo: string;
-  Valor: string;       // "25,70"
-  PrazoEntrega: string; // "8" (dias)
-  Erro: string;        // "0" = sucesso
-  MsgErro: string | null;
+interface MEService {
+  id: number;
+  name: string;
+  price: string | null;
+  delivery_time: number;
+  error?: string | null;
+  company: MECompany;
 }
 
 export interface FreteResult {
@@ -41,29 +37,10 @@ export interface FreteError {
 
 export type FreteResponse = FreteResult | FreteError;
 
-/** "25,70" → 25.70 */
-function parseValor(valor: string): number {
-  return parseFloat(valor.replace(/\./g, "").replace(",", "."));
+function formatDays(days: number): string {
+  if (isNaN(days) || days <= 0) return "A combinar";
+  return days === 1 ? "1 dia útil" : `${days} dias úteis`;
 }
-
-function formatPrazo(prazo: string): string {
-  const n = parseInt(prazo, 10);
-  if (isNaN(n) || n <= 0) return "A combinar";
-  return n === 1 ? "1 dia útil" : `${n} dias úteis`;
-}
-
-const CEP_ORIGEM = "18120000"; // Mairinque, SP
-
-const PARAMS_BASE: Omit<CorreiosParams, "sCepDestino"> = {
-  sCepOrigem: CEP_ORIGEM,
-  nVlPeso: "0.3",
-  nCdFormato: "1",
-  nVlComprimento: "16",
-  nVlAltura: "11",
-  nVlLargura: "11",
-  nCdServico: ["04510", "04014"], // PAC e Sedex
-  nVlDiametro: "0",
-};
 
 export async function calcularFreteAction(
   cep: string
@@ -77,52 +54,84 @@ export async function calcularFreteAction(
     };
   }
 
+  const token = process.env.MELHOR_ENVIO_TOKEN;
+  if (!token) {
+    return {
+      success: false,
+      error: "Serviço de frete temporariamente indisponível.",
+    };
+  }
+
   try {
-    const results: FreteAPIResponse[] = await calcularPrecoPrazo({
-      ...PARAMS_BASE,
-      sCepDestino: clean,
+    const response = await fetch(MELHOR_ENVIO_URL, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+        "User-Agent": "SaekoArtes/1.0 (contato@saekoartes.com.br)",
+      },
+      body: JSON.stringify({
+        from: { postal_code: CEP_ORIGEM },
+        to: { postal_code: clean },
+        products: [
+          {
+            id: "1",
+            width: 11,
+            height: 11,
+            length: 16,
+            weight: 0.3,
+            insurance_value: 0,
+            quantity: 1,
+          },
+        ],
+      }),
+      next: { revalidate: 0 },
     });
 
-    if (!Array.isArray(results) || results.length === 0) {
+    if (!response.ok) {
+      const errorData = await response.text();
+      console.error("[Melhor Envio Erro da API]:", response.status, errorData);
       return {
         success: false,
         error: "Não foi possível calcular o frete. Tente novamente.",
       };
     }
 
-    // Filtra apenas os serviços sem erro
-    const valid = results.filter(
-      (r) => r.Erro === "0" && r.Valor && r.Valor !== "0,00"
+    const services: MEService[] = await response.json();
+
+    // Filtra apenas Correios (ID 1 = PAC, ID 2 = SEDEX) sem erros e com preço
+    const correios = services.filter(
+      (s) =>
+        (s.id === 1 || s.id === 2) &&
+        s.price !== null &&
+        !s.error &&
+        parseFloat(s.price!) > 0
     );
 
-    if (valid.length === 0) {
-      const firstMsg = results[0]?.MsgErro;
+    if (correios.length === 0) {
       return {
         success: false,
         error:
-          firstMsg && firstMsg.trim().length > 0
-            ? firstMsg
-            : "CEP sem cobertura para este serviço. Verifique e tente novamente.",
+          "CEP sem cobertura pelos Correios. Verifique o CEP e tente novamente.",
       };
     }
 
-    // Retorna a opção de menor valor
-    const cheapest = valid.reduce((prev, curr) =>
-      parseValor(curr.Valor) < parseValor(prev.Valor) ? curr : prev
+    const cheapest = correios.reduce((prev, curr) =>
+      parseFloat(curr.price!) < parseFloat(prev.price!) ? curr : prev
     );
 
     return {
       success: true,
-      price: parseValor(cheapest.Valor),
-      label: cheapest.Codigo === "04510" ? "PAC" : "SEDEX",
-      days: formatPrazo(cheapest.PrazoEntrega),
+      price: parseFloat(cheapest.price!),
+      label: cheapest.name, // "PAC" ou "SEDEX"
+      days: formatDays(cheapest.delivery_time),
     };
   } catch (err) {
     console.error("[calcularFreteAction]", err);
     return {
       success: false,
-      error:
-        "Erro ao consultar os Correios. Verifique o CEP e tente novamente.",
+      error: "Erro ao calcular o frete. Verifique o CEP e tente novamente.",
     };
   }
 }

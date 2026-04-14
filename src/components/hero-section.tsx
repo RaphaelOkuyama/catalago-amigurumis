@@ -25,7 +25,7 @@ const ACROSTIC: AcrosticLine[] = [
 
 export function HeroSection() {
   return (
-    <section className="bg-background grid grid-cols-1 lg:grid-cols-[1fr_2fr] lg:h-dvh">
+    <section className="bg-background grid grid-cols-1 lg:grid-cols-[1fr_2fr] h-[100dvh] w-full">
 
       {/* ── Coluna esquerda: copy monumental ── */}
       <div className="flex flex-col justify-center px-6 sm:px-10 lg:px-16 pt-20 pb-10 lg:py-0">
@@ -93,7 +93,7 @@ export function HeroSection() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 1.2, delay: 0.4 }}
-        className="min-h-[50vh] w-full lg:sticky lg:top-0 lg:h-dvh"
+        className="min-h-[50vh] w-full lg:sticky lg:top-0 lg:h-dvh pointer-events-none md:pointer-events-auto touch-pan-y md:touch-auto"
       >
         <HeroCanvas />
       </motion.div>

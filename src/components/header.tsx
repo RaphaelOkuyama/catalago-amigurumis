@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { ShoppingBag, X, AlignJustify } from "lucide-react";
+import { useLenis } from "lenis/react";
 import { useCartStore } from "@/lib/cart-store";
 
 type NavLink = {
@@ -31,13 +32,14 @@ export function Header() {
   const [activeHref, setActiveHref] = useState("/");
   const { items, openCart, closeCart } = useCartStore();
   const pathname = usePathname();
+  const lenis = useLenis();
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
-  /* Limpa o overflow:hidden que o Sheet/Radix deixa no body ao navegar */
+  /* Limpa travas residuais de scroll ao mudar de rota */
   useEffect(() => {
-    document.body.style.overflow = "auto";
-    document.body.style.pointerEvents = "auto";
+    document.body.style.overflow = "";
+    document.body.style.pointerEvents = "";
     closeCart();
     setIsMenuOpen(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -103,10 +105,26 @@ export function Header() {
           >
             {NAV_LINKS.map((link) => {
               const isActive = link.href === activeHref;
+              const hash = link.href.includes("#")
+                ? link.href.substring(link.href.indexOf("#"))
+                : null;
+
+              function handleNavClick(e: React.MouseEvent) {
+                if (!hash) return;
+                // Na home: Lenis desce diretamente, sem navegação do router.
+                if (pathname === "/") {
+                  e.preventDefault();
+                  lenis?.scrollTo(hash);
+                }
+                // Em outra página: deixa o Link navegar para /#{hash},
+                // o SmoothScrollProvider cuida do scroll após a montagem.
+              }
+
               return (
                 <Link
                   key={link.label}
                   href={link.href}
+                  onClick={handleNavClick}
                   className={`relative text-[11px] font-bold uppercase tracking-widest transition-colors duration-200 py-1 ${
                     isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                   }`}
@@ -184,16 +202,31 @@ export function Header() {
           aria-label="Navegação mobile"
         >
           <div className="mx-auto max-w-7xl px-6 py-6 flex flex-col gap-5">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.label}
-                href={link.href}
-                onClick={() => setIsMenuOpen(false)}
-                className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors duration-200"
-              >
-                {link.label}
-              </Link>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const hash = link.href.includes("#")
+                ? link.href.substring(link.href.indexOf("#"))
+                : null;
+
+              function handleMobileNavClick(e: React.MouseEvent) {
+                setIsMenuOpen(false);
+                if (!hash) return;
+                if (pathname === "/") {
+                  e.preventDefault();
+                  lenis?.scrollTo(hash);
+                }
+              }
+
+              return (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  onClick={handleMobileNavClick}
+                  className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors duration-200"
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
           </div>
         </motion.nav>
       )}

@@ -1,10 +1,9 @@
 "use client";
 
-import { Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, useFBX, Stage } from "@react-three/drei";
 
-/* Espaço codificado como %20 para funcionar como URL de fetch */
 const MODEL_PATH =
   "/norasmah-04-giraffe-crochet/source/NORASMAH-04_Giraffe%20Crochet.fbx";
 
@@ -14,20 +13,35 @@ function AmigurumiModel() {
 }
 
 export default function HeroCanvas() {
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener("resize", check, { passive: true });
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
   return (
     <Canvas
       gl={{ alpha: true, antialias: true }}
-      style={{ width: "100%", height: "100%", background: "transparent" }}
+      style={{
+        width: "100%",
+        height: "100%",
+        background: "transparent",
+        /*
+         * touch-action: pan-y no canvas é a trava real no mobile.
+         * O CSS touch-action é respeitado pelo browser ANTES do JS,
+         * então mesmo que o R3F chame preventDefault(), o scroll
+         * vertical acontece normalmente.
+         */
+        touchAction: isMobile ? "pan-y" : "none",
+      }}
       onCreated={({ gl, scene }) => {
         gl.setClearColor(0x000000, 0);
         scene.background = null;
       }}
     >
-      {/*
-       * Stage ajusta câmera ao tamanho real do FBX.
-       * environment="studio" ativa iluminação HDR que exibe
-       * os materiais e a textura NORASMAH_04.png corretamente.
-       */}
       <Suspense fallback={null}>
         <Stage
           environment="studio"
@@ -42,9 +56,10 @@ export default function HeroCanvas() {
       <OrbitControls
         makeDefault
         autoRotate
-        autoRotateSpeed={1.5}
+        autoRotateSpeed={2.5}
         enableZoom={false}
         enablePan={false}
+        enableRotate={!isMobile}
       />
     </Canvas>
   );

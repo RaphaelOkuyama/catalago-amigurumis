@@ -11,10 +11,11 @@ interface CartStore {
   isOpen: boolean;
   shippingCost: number;
   shippingCep: string;
+  shippingLabel: string;
   addItem: (product: AmigurumiProduct, quantity?: number) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
-  setShippingCost: (cost: number, cep: string) => void;
+  setShippingCost: (cost: number, cep: string, label: string) => void;
   openCart: () => void;
   closeCart: () => void;
 }
@@ -24,6 +25,7 @@ export const useCartStore = create<CartStore>((set) => ({
   isOpen: false,
   shippingCost: 0,
   shippingCep: "",
+  shippingLabel: "",
 
   addItem: (product, quantity = 1) =>
     set((state) => {
@@ -43,11 +45,12 @@ export const useCartStore = create<CartStore>((set) => ({
   removeItem: (productId) =>
     set((state) => {
       const newItems = state.items.filter((i) => i.product.id !== productId);
+      const empty = newItems.length === 0;
       return {
         items: newItems,
-        // Zera o frete ao esvaziar o carrinho completamente
-        shippingCost: newItems.length === 0 ? 0 : state.shippingCost,
-        shippingCep: newItems.length === 0 ? "" : state.shippingCep,
+        shippingCost: empty ? 0 : state.shippingCost,
+        shippingCep: empty ? "" : state.shippingCep,
+        shippingLabel: empty ? "" : state.shippingLabel,
       };
     }),
 
@@ -59,14 +62,17 @@ export const useCartStore = create<CartStore>((set) => ({
           : state.items.map((i) =>
               i.product.id === productId ? { ...i, quantity } : i
             );
+      const empty = newItems.length === 0;
       return {
         items: newItems,
-        shippingCost: newItems.length === 0 ? 0 : state.shippingCost,
-        shippingCep: newItems.length === 0 ? "" : state.shippingCep,
+        shippingCost: empty ? 0 : state.shippingCost,
+        shippingCep: empty ? "" : state.shippingCep,
+        shippingLabel: empty ? "" : state.shippingLabel,
       };
     }),
 
-  setShippingCost: (cost, cep) => set({ shippingCost: cost, shippingCep: cep }),
+  setShippingCost: (cost, cep, label) =>
+    set({ shippingCost: cost, shippingCep: cep, shippingLabel: label }),
 
   openCart: () => set({ isOpen: true }),
   closeCart: () => set({ isOpen: false }),
