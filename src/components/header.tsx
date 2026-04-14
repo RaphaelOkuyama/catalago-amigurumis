@@ -22,6 +22,7 @@ const NAV_LINKS: NavLink[] = [
 
 /* Mapeamento section id → href do nav */
 const SECTION_MAP: Record<string, string> = {
+  inicio: "/",
   galeria: "/#galeria",
   sobre: "/#sobre",
 };
@@ -45,9 +46,13 @@ export function Header() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  /* Detecta scroll para alternar fundo transparente ↔ branco */
+  /* Detecta scroll para fundo do header e para marcar Início como ativo */
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20);
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+      // Ao topo da página, garante que o indicador ativo volte para Início.
+      if (window.scrollY < 80) setActiveHref("/");
+    };
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
@@ -87,7 +92,16 @@ export function Header() {
         <div className="flex h-16 items-center justify-between">
 
           {/* Símbolo da logo — fundo 100% transparente */}
-          <Link href="/" aria-label="Saeko Artes — página inicial">
+          <Link
+            href="/"
+            aria-label="Saeko Artes — página inicial"
+            onClick={(e) => {
+              if (pathname === "/") {
+                e.preventDefault();
+                lenis?.scrollTo(0);
+              }
+            }}
+          >
             <Image
               src="/logo/logo-sem-escrita.png"
               alt="Saeko Artes — símbolo do gatinho Maneki-neko de crochê"
@@ -110,6 +124,14 @@ export function Header() {
                 : null;
 
               function handleNavClick(e: React.MouseEvent) {
+                // Link para o topo (INÍCIO)
+                if (link.href === "/") {
+                  if (pathname === "/") {
+                    e.preventDefault();
+                    lenis?.scrollTo(0);
+                  }
+                  return;
+                }
                 if (!hash) return;
                 // Na home: Lenis desce diretamente, sem navegação do router.
                 if (pathname === "/") {
@@ -209,6 +231,13 @@ export function Header() {
 
               function handleMobileNavClick(e: React.MouseEvent) {
                 setIsMenuOpen(false);
+                if (link.href === "/") {
+                  if (pathname === "/") {
+                    e.preventDefault();
+                    lenis?.scrollTo(0);
+                  }
+                  return;
+                }
                 if (!hash) return;
                 if (pathname === "/") {
                   e.preventDefault();

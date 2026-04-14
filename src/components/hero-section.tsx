@@ -25,7 +25,7 @@ const ACROSTIC: AcrosticLine[] = [
 
 export function HeroSection() {
   return (
-    <section className="bg-background grid grid-cols-1 lg:grid-cols-[1fr_2fr] h-[100dvh] w-full">
+    <section id="inicio" className="bg-background grid grid-cols-1 lg:grid-cols-[1fr_2fr] h-[100dvh] w-full">
 
       {/* ── Coluna esquerda: copy monumental ── */}
       <div className="flex flex-col justify-center px-6 sm:px-10 lg:px-16 pt-20 pb-10 lg:py-0">
