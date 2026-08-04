@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { products } from "@/lib/data";
 
-const BASE_URL = "https://saekoartes.com.br";
+const BASE_URL = "https://catalago-amigurumis.vercel.app";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const productEntries: MetadataRoute.Sitemap = products.map((product) => ({

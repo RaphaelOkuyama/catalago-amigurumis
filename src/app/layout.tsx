@@ -23,7 +23,7 @@ const playfairDisplay = Playfair_Display({
   display: "swap",
 });
 
-const SITE_URL = "https://saekoartes.com.br";
+const SITE_URL = "https://catalago-amigurumis.vercel.app";
 const OG_IMAGE = `${SITE_URL}/logo/logo-com-escrita.png`;
 
 export const metadata: Metadata = {
