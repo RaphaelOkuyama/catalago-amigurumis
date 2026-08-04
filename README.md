@@ -3,6 +3,7 @@
 Landing page e catálogo digital da **Saeko Artes**, um ateliê artesanal de amigurumis e esculturas em crochê de Mairinque (SP). Construído com **Next.js 16**, **React 19**, **TypeScript** e **Tailwind CSS v4**, o site apresenta as peças em uma vitrine editorial minimalista, calcula frete real pelos Correios e finaliza o pedido diretamente no WhatsApp — sem checkout, sem cadastro, sem banco de dados.
 
 🔗 **Deploy:** [catalago-amigurumis.vercel.app](https://catalago-amigurumis.vercel.app/)
+🐙 **Repositório:** [RaphaelOkuyama/catalago-amigurumis](https://github.com/RaphaelOkuyama/catalago-amigurumis)
 
 ---
 
@@ -101,7 +102,7 @@ O visual é **mobile-first**, com estética minimalista de galeria: tipografia m
 ## 🗂️ Estrutura de Pastas
 
 ```bash
-site-mamae/
+catalago-amigurumis/
 ├── public/
 │   ├── logo/                            # Logos da marca
 │   ├── produtos/                        # Fotos dos amigurumis
